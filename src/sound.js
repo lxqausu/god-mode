@@ -39,10 +39,20 @@ export const sound = {
     if (!ctx) return
     volume.gain.setTargetAtTime(enabled && mode !== 5 ? 0.045 : 0, ctx.currentTime, 0.14)
     if (!enabled || mode === 5) return
-    const f = [329.63, 110, 220, 293.66, 440][mode]
+    const f = [329.63, 110, 220, 293.66, 440, 0, 261.63, 392, 146.83][mode]
     tone(f, 4, 1.8, mode === 2 ? 36 : f)
     tone(f * 1.5, 3, 0.76)
     tone(92, mode === 1 ? 3 : 1.4, mode === 1 ? 5 : 2, 29)
+  },
+  cue(type) {
+    if (!enabled) return
+    if (type === 'hit') tone(126, 0.48, 3, 26)
+    if (type === 'gate') {
+      tone(523, 0.55, 1.2, 784)
+      tone(1046, 0.42, 0.6)
+    }
+    if (type === 'dust') tone(880, 0.26, 0.78, 1318)
+    if (type === 'boost') tone(66, 0.6, 1.9, 252)
   },
   pan(x) {
     if (enabled) stereo.pan.setTargetAtTime(x, ctx.currentTime, 0.15)

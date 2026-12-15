@@ -33,7 +33,7 @@ export function canvasUniverse(canvas) {
       ctx.fillRect(w * x + pose.x * z * 20, h * y - pose.y * z * 20, 1 + z * z, 1 + z * z)
     }
     ctx.translate(w * (0.5 + pose.panX + pose.x * 0.04), h * (0.47 - pose.panY - pose.y * 0.05))
-    ctx.rotate(-0.24 - pose.roll - pose.x * 0.08)
+    ctx.rotate((mode === 7 ? 0 : -0.24) - pose.roll - pose.x * 0.08)
     ctx.globalAlpha = fade
     if (mode === 0)
       glow(R * 3, [
@@ -61,6 +61,19 @@ export function canvasUniverse(canvas) {
     ctx.globalCompositeOperation = 'lighter'
     ctx.fillStyle = '#ffb956'
     const tilt = 0.18 + pose.tilt + pose.y * 0.055
+    if (mode === 6) {
+      const g = ctx.createRadialGradient(R * 0.66, -R * 0.56, 0, 0, 0, 1.24 * R)
+      ;['#fff6d1', '#fea944', '#744738', '#152546', '#396293'].forEach((color, i) =>
+        g.addColorStop(i / 4, color),
+      )
+      ctx.fillStyle = g
+      ctx.beginPath()
+      ctx.arc(0, 0, R, 0, tau)
+      ctx.fill()
+      ctx.fillStyle = '#f9c58a'
+    }
+    if (mode === 7) ctx.fillStyle = '#ff558e'
+    if (mode === 8) ctx.fillStyle = '#86beff'
     for (let i = 1300; i < count && mode !== 5; i++) {
       const [x, y, z] = seeds[i]
       let r = 4 * y,
@@ -93,8 +106,24 @@ export function canvasUniverse(canvas) {
         a += time * 0.35
         k = tilt + 0.16
       }
+      if (mode === 6) {
+        r = 1.32 + y * 2
+        a += time * 0.18
+        k = tilt + 0.088
+      }
+      if (mode === 8) {
+        r = 0.43 / Math.max(0.01, (y + 1 - ((time * 0.36) % 1)) % 1)
+        a += time * 0.25
+      }
       let dx = Math.cos(a) * r,
         dy = Math.sin(a) * r * k
+      if (mode === 6 && dy < 0 && Math.hypot(dx, dy) < 1) continue
+      if (mode === 7) {
+        const pulse = (1 + 0.07 * Math.sin(time * 7)) * 0.086 * (1 - 0.7 * y ** 4 + 0.09 * z)
+        dx = 16 * Math.sin(a) ** 3 * pulse
+        dy =
+          -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a) + 2) * pulse
+      }
       if (mode === 2) {
         const lens = 0.5 + Math.sqrt(0.25 + 1 / (dx * dx + dy * dy))
         dx *= lens
@@ -120,6 +149,10 @@ export function canvasUniverse(canvas) {
         [1, '#fa721100'],
       ])
     ctx.restore()
+    if (pose.flight) {
+      ctx.fillStyle = '#02050b99'
+      ctx.fillRect(0, 0, w, h)
+    }
     trail = trail.filter((p) => time - p.time < 3)
     if (mode === 4) {
       ctx.save()

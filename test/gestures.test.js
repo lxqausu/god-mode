@@ -16,7 +16,9 @@ test('open hand, fist, pointing finger and unknown pose', () => {
   assert.equal(classify(hand(0.5, 0.5, [8, 12, 16, 20])), 0)
   assert.equal(classify(hand(0.5, 0.5)), 2)
   assert.equal(classify(hand(0.5, 0.5, [8])), 4)
-  assert.equal(classify(hand(0.5, 0.5, [8, 12])), null)
+  assert.equal(classify(hand(0.5, 0.5, [8, 12])), 6)
+  assert.equal(classify(hand(0.5, 0.5, [8, 20])), 8)
+  assert.equal(classify(hand(0.5, 0.5, [12, 16])), null)
 })
 
 test('brief gestures are ignored and the index finger follows the mirrored preview', () => {

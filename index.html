@@ -42,12 +42,28 @@
     <header>
       <div class="brand"><img src="./mark.svg" alt="" />GOD MODE</div>
       <div class="controls">
+        <button id="play">星环穿越</button>
+        <button id="tools" class="round" aria-label="画面与巡游" aria-expanded="false"></button>
         <button id="audio" class="round" aria-label="打开音效"></button>
         <button id="fullscreen" class="round" aria-label="进入全屏"></button>
         <button id="camera"><span>开启摄像头</span></button>
       </div>
     </header>
     <main>
+      <section id="panel" hidden>
+        <button id="tour">自动巡游</button>
+        <button id="snap">保存纯净截图</button>
+        <button id="hide">隐藏界面</button>
+        <label
+          >时间流速 <output id="rateValue">1×</output
+          ><input id="rate" type="range" min="0.1" max="3" step=".1" value="1"
+        /></label>
+        <label
+          >星光亮度 <output id="lightValue">100%</output
+          ><input id="light" type="range" min="60" max="150" step="5" value="100"
+        /></label>
+        <button id="restore">恢复默认</button>
+      </section>
       <section id="heading" aria-live="polite">
         <h1>黑洞坍缩</h1>
         <div class="subtitle"><i></i><span>BLACK HOLE</span><i></i></div>
@@ -63,6 +79,37 @@
         <nav aria-label="切换场景"></nav>
       </div>
     </main>
+    <button hidden id="show" class="round" aria-label="显示界面">✧</button>
+    <section id="flight" hidden aria-label="星环穿越">
+      <canvas id="race"></canvas>
+      <div id="hud">
+        <div><small>飞行得分</small><strong id="score">000000</strong></div>
+        <div id="stage"></div>
+        <button id="gameAudio" class="round" aria-label="游戏音效"></button>
+        <button id="pause" class="round" aria-label="暂停飞行"></button>
+        <button id="quit">退出</button>
+      </div>
+      <div id="energy">
+        <b id="hp"></b><span>加速</span><meter min="0" max="1" value="1"></meter
+        ><button id="boost">冲刺</button>
+      </div>
+      <div id="gameCard">
+        <small>ORBIT RUN</small>
+        <h2 id="gameTitle">星环穿越</h2>
+        <div id="gameInfo"></div>
+        <div id="steer" class="keys">
+          <div id="keypad" aria-label="方向键或小键盘控制飞船">
+            <kbd id="up">↑ <small>8</small></kbd>
+            <kbd id="left">← <small>4</small></kbd>
+            <kbd id="down">↓ <small>2</small></kbd>
+            <kbd id="right">→ <small>6</small></kbd>
+          </div>
+          <span>方向键或数字小键盘移动<br>空格加速　P 暂停　Esc 退出</span>
+        </div>
+        <button id="launch">开始飞行</button>
+        <div id="record"></div>
+      </div>
+    </section>
     <footer>
       <button id="help">操作指南</button>
       <div class="stats"><b></b><span id="fps"></span> FPS<i></i><span id="count"></span> 粒子</div>
@@ -72,7 +119,10 @@
       <h2 id="guide-title">操作指南</h2>
       <p>开启摄像头后，让手掌和面部完整入镜。<br />视频仅在本机处理，不会上传或保存。</p>
       <div id="guide"></div>
-      <p>拖动旋转，滚轮或双指缩放。按 ← → 切换场景，空格进入或退出静默，双击画面重置视角。</p>
+      <p>
+        拖动旋转，滚轮或双指缩放。按 ← → 切换场景，空格切换静默，双击重置视角。T 自动巡游，H 隐藏界面，S
+        截图，G 进入游戏。
+      </p>
       <a href="https://github.com/lxqausu/god-mode" target="_blank" rel="noopener">GitHub ↗</a>
     </dialog>
     <script type="module" src="./src/main.js"></script>

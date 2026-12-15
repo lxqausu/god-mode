@@ -34,7 +34,19 @@ try {
   await page.waitForSelector('nav button', { timeout: 8000 })
   await page.unroute('**/*')
   await page.waitForFunction(() => Number(document.querySelector('#fps').textContent) > 0)
-  assert.equal(await page.locator('h1').innerText(), '黑洞坍缩')
+  assert.equal(await page.locator('h1').innerText(), '光环行星')
+  assert.equal(await page.locator('nav button').count(), 8)
+  await page.keyboard.press('7')
+  assert.equal(await page.locator('h1').innerText(), '星心律动')
+  await page.keyboard.press('8')
+  assert.equal(await page.locator('h1').innerText(), '时空跃迁')
+  await page.click('#tools')
+  const saved = page.waitForEvent('download')
+  await page.click('#snap')
+  assert.equal((await saved).suggestedFilename(), 'God-Mode-warp.png')
+  await page.keyboard.press('h')
+  assert.equal(await page.locator('nav').isVisible(), false)
+  await page.keyboard.press('h')
   assert.equal(await page.locator('video').evaluate((v) => !!v.srcObject), false)
   for (const [i, title] of ['恒星诞生', '宇宙大爆炸', '黑洞坍缩', '螺旋星系', '星轨绘制'].entries()) {
     await page.locator('nav button').nth(i).click()
@@ -56,11 +68,42 @@ try {
   await page.click('#help')
   await page.waitForSelector('dialog[open]')
   await page.keyboard.press('Escape')
+  await page.click('#play')
+  await page.waitForSelector('#gameCard')
+  for (const [key, dir] of [
+    ['Numpad8', 'up'],
+    ['Numpad2', 'down'],
+    ['Numpad4', 'left'],
+    ['Numpad6', 'right'],
+    ['ArrowUp', 'up'],
+    ['ArrowLeft', 'left'],
+  ]) {
+    await page.keyboard.down(key)
+    await page.waitForSelector('#' + dir + '.lit', { timeout: 2000 })
+    await page.keyboard.up(key)
+  }
+  await page.keyboard.press('Enter')
+  await page.keyboard.down('Space')
+  await page.waitForFunction(
+    () => Number(document.querySelector('#score').innerText) >= 200,
+    undefined,
+    { timeout: 8000 },
+  )
+  await page.keyboard.up('Space')
+  await page.keyboard.down('d')
+  await page.waitForTimeout(250)
+  await page.keyboard.up('d')
+  await page.keyboard.press('p')
+  assert.equal(await page.locator('#gameTitle').innerText(), '飞行暂停')
+  await page.keyboard.press('p')
+  await page.keyboard.press('Escape')
+  assert.equal(await page.locator('#flight').isVisible(), false)
   await page.click('#camera')
   await page.waitForSelector('#tracker:not([hidden])', { timeout: 90000 })
   await page.waitForFunction(() => document.querySelector('#tracking').textContent.length > 0)
-  await page.click('#camera')
+  await page.keyboard.press('g')
   assert.equal(await page.locator('video').evaluate((v) => !!v.srcObject), false)
+  await page.keyboard.press('Escape')
   await page.setViewportSize({ width: 375, height: 812 })
   await page.click('#next')
   assert.equal(await page.locator('h1').innerText(), '星轨绘制')

@@ -33,6 +33,7 @@ export function universe(canvas) {
     mode: 2,
     age: 0,
     pixel: 1,
+    flight: 0,
   }))
     uniforms[key] = { value }
   const background = new T.Mesh(
@@ -132,7 +133,8 @@ export function universe(canvas) {
     panX = mix(panX, pose.panX)
     panY = mix(panY, pose.panY)
     center.set((0.5 + eye.x * 0.037 + panX) * resolution.x, (0.53 + eye.y * 0.053 + panY) * resolution.y)
-    u.roll.value = mix(u.roll.value, 0.235 + pose.roll + eye.x * 0.08)
+    u.flight.value = pose.flight ? 1 : 0
+    u.roll.value = mix(u.roll.value, (mode === 7 ? 0 : 0.235) + pose.roll + eye.x * 0.08)
     u.tilt.value = mix(u.tilt.value, 0.185 + pose.tilt + eye.y * 0.058)
     u.spin.value = mix(u.spin.value, pose.spin)
     u.time.value += dt

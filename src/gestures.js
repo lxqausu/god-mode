@@ -7,6 +7,8 @@ export function classify(points) {
   if (open.every(Boolean)) return 0
   if (!open.some(Boolean)) return 2
   if (open[0] && !open.slice(1).some(Boolean)) return 4
+  if (open[0] && open[1] && !open[2] && !open[3]) return 6
+  if (open[0] && !open[1] && !open[2] && open[3]) return 8
   return null
 }
 
@@ -36,6 +38,15 @@ export function recognizer() {
         else if (gap - pair.min > 0.16 || gap > 0.54) pair.mode = 1
       }
       candidate = pair.mode
+      const [left, right] = hands
+      if (
+        gap > touch &&
+        distance(left[4], right[4]) < 0.095 &&
+        distance(left[8], right[8]) < 0.095 &&
+        distance(left[4], left[8]) > 0.062 &&
+        distance(right[4], right[8]) > 0.062
+      )
+        candidate = 7
       if (candidate === 3) Object.assign(pose, { roll: pair.rotation, spin: pair.rotation * 1.8 })
     } else if (hands.length === 1) {
       const [hand] = hands
@@ -57,9 +68,17 @@ export function recognizer() {
       point,
       pose,
       status:
-        ['手掌 · 恒星', '展开 · 爆发', '握拳 · 黑洞', '旋转 · 星系', '食指 · 星轨', '合十 · 静默'][
-          mode
-        ] ?? (hands.length ? '识别中' : '等待手势'),
+        [
+          '手掌 · 恒星',
+          '展开 · 爆发',
+          '握拳 · 黑洞',
+          '旋转 · 星系',
+          '食指 · 星轨',
+          '合十 · 静默',
+          '双指 · 行星',
+          '比心 · 星心',
+          '摇滚 · 跃迁',
+        ][mode] ?? (hands.length ? '识别中' : '等待手势'),
     }
   }
 }
