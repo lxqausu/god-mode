@@ -1,4 +1,43 @@
 export const length = 60
+// The same trajectory drives rendering, the warning marker and collision.
+// One vertical unit is the distance from the ship's centre to the flight limit.
+export function hazardAt(o, t) {
+  const u = t - o.t
+  // Perspective compresses distant motion. The contact window stays linear.
+  const travel = u / (1 + 0.42 * Math.max(0, -u - 0.15))
+  return { x: o.x + o.vx * travel, y: o.y + o.vy * travel, depth: u * 1.85 }
+}
+
+function hazard(kind, x, y, t, angle, speed, seed) {
+  return {
+    type: 'hazard',
+    kind,
+    x,
+    y,
+    t,
+    seed,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    radius: kind === 'debris' ? 0.212 : 0.245,
+  }
+}
+
+// Sweep the relative segment across the ship plane so a fast crossing can't
+// slip between frames. The surrounding flame and projected path are harmless.
+function intersects(o, previous, s, aspect) {
+  const a = hazardAt(o, previous.t),
+    b = hazardAt(o, s.t)
+  const x = (a.x - previous.x) * aspect,
+    y = a.y - previous.y
+  const dx = (b.x - s.x) * aspect - x,
+    dy = b.y - s.y - y,
+    dz = b.depth - a.depth
+  const f = Math.max(
+    0,
+    Math.min(1, -(x * dx + y * dy + a.depth * dz) / (dx * dx + dy * dy + dz * dz || 1)),
+  )
+  return Math.hypot(x + dx * f, y + dy * f, a.depth + dz * f) < o.radius
+}
 // Use physical codes so Num Lock does not change steering.
 export function direction(keys) {
   const held = (...codes) => Number(codes.some((code) => keys.has(code)))
@@ -10,7 +49,7 @@ export function direction(keys) {
 export function newRace() {
   const objects = []
   // A fixed course makes personal bests comparable. Give the player a safe
-  // first gate, then put dust along the route to the next one.
+  // first gate, then put energy pickups along the route to the next one.
   let last = { x: 0, y: 0.42, t: 0 }
   for (let i = 0; i < 27; i++) {
     const t = 3 + i * 2.15
@@ -24,21 +63,44 @@ export function newRace() {
     if (i > 0) {
       objects.push({ type: 'dust', ...mid, t: t - 1.08 })
       const sign = mid.x > 0 ? -1 : 1
-      objects.push({ type: 'rock', x: mid.x + sign * 0.46, y: mid.y + 0.09 * Math.cos(i), t: t - 1.04 })
+      const side = sign === 1 ? 0 : Math.PI
+      // Approach diagonally so the incoming object doesn't hide the pickup.
+      const slope = (mid.y > 0 ? 1 : -1) * sign * (0.83 + 0.17 * Math.cos(i * 1.76))
+      objects.push(
+        hazard(
+          i % 3 === 2 ? 'debris' : 'meteor',
+          mid.x + sign * 0.52,
+          mid.y + 0.09 * Math.cos(i),
+          t - 1.04,
+          side + slope,
+          0.84 + i * 0.016,
+          i,
+        ),
+      )
       if (i >= 9)
-        objects.push({
-          type: 'rock',
-          x: gate.x * 0.8,
-          y: gate.y + (gate.y > 0 ? -0.64 : 0.64),
-          t: t - 0.22,
-        })
+        objects.push(
+          hazard(
+            'debris',
+            gate.x * 0.8,
+            gate.y + (gate.y > 0 ? -0.64 : 0.64),
+            t - 0.22,
+            (gate.y > 0 ? -1 : 1) * 1.22 + 0.32 * Math.sin(i),
+            0.96,
+            40 + i,
+          ),
+        )
       if (i >= 18)
-        objects.push({
-          type: 'rock',
-          x: mid.x * 0.55,
-          y: mid.y + 0.5 * (mid.y > 0 ? -1 : 1),
-          t: t - 1.42,
-        })
+        objects.push(
+          hazard(
+            'meteor',
+            mid.x * 0.55,
+            mid.y + 0.56 * (mid.y > 0 ? -1 : 1),
+            t - 1.42,
+            side + Math.PI + 0.62,
+            1.27,
+            80 + i,
+          ),
+        )
     }
     objects.push(gate)
     last = gate
@@ -60,6 +122,7 @@ export function newRace() {
   }
 }
 export function advance(s, dt, input, notify) {
+  const previous = { t: s.t, x: s.x, y: s.y }
   const boost = input.boost && s.energy > 0
   if (boost && !s.boost) notify('boost')
   s.boost = boost
@@ -73,7 +136,22 @@ export function advance(s, dt, input, notify) {
     s[axis] = Math.max(-1, Math.min(1, s[axis] + s[v] * dt))
   }
   for (const o of s.objects) {
-    if (o.done || o.t > s.t) continue
+    if (o.done) continue
+    if (o.type === 'hazard') {
+      if (o.t - s.t > 0.15) continue
+      if (intersects(o, previous, s, input.aspect)) {
+        o.done = true
+        o.hit = true
+        if (!s.shield) {
+          s.combo = 0
+          s.hp--
+          s.shield = 1.45
+          notify('hit', (o.kind === 'meteor' ? '陨石撞击' : '残骸碰撞') + '  护盾 −1')
+        }
+      } else if (s.t - o.t > 0.15) o.done = true
+      continue
+    }
+    if (o.t > s.t) continue
     o.done = true
     const dist = Math.hypot((s.x - o.x) * input.aspect, s.y - o.y)
     if (o.type === 'gate') {
@@ -88,13 +166,8 @@ export function advance(s, dt, input, notify) {
         notify('miss', '错过光环')
       }
     }
-    if (o.type === 'rock' && dist < 0.26 && !s.shield) {
-      s.combo = 0
-      s.hp--
-      s.shield = 1.45
-      notify('hit', '护盾 −1')
-    }
     if (o.type === 'dust' && dist < 0.34) {
+      o.collected = true
       s.energy = Math.min(1, s.energy + 0.29)
       s.score += 50
       notify('dust', '+50  能量补充')

@@ -1,5 +1,6 @@
 import { newRace, advance, length, direction } from './race.js'
 import { icon } from './icons.js'
+import { drawHazard, energyCore } from './encounters.js'
 
 const $ = (id) => document.getElementById(id)
 const tau = 2 * Math.PI
@@ -54,7 +55,7 @@ export function createGame(sound, onExit) {
     }
     $('gameInfo').innerHTML = end
       ? '<strong>' + s.score + ' 分</strong><p>穿越 ' + s.gates + ' / 27 个星环</p>'
-      : '<p>穿过金环 · 收集蓝色星尘 · 躲开红色陨石</p><p class="touch">拖动飞船，按住加速按钮冲刺</p><p>飞船自动前进，对准下一枚光环，环变蓝就保持位置。</p>'
+      : '<p>穿过金环得分，收集<span style="color:#75eaff">蓝色闪电</span>补充能量。<br>陨石和残骸会沿虚线飞来，避开<span style="color:#ff936b">红色感叹号</span>。</p><p class="touch">拖动飞船，按住加速按钮冲刺</p><p>飞船自动前进，对准下一枚光环，环变蓝就保持位置。</p>'
     $('steer').hidden = end
     $('record').textContent = '最佳成绩　' + best.toLocaleString() + ' 分'
     $('launch').textContent = next === 'pause' ? '继续飞行' : end ? '再次挑战' : '开始飞行'
@@ -118,6 +119,7 @@ export function createGame(sound, onExit) {
   const clamp = (v) => Math.max(-1, Math.min(1, v))
   function notify(type, label) {
     sound.cue(type)
+    if (flash?.type === 'hit' && clock - flash.start < 0.6) return
     if (label) flash = { type, label, start: clock, x: s.x, y: s.y }
   }
   function line(x, y, u, v) {
@@ -154,32 +156,6 @@ export function createGame(sound, onExit) {
       }
     }
     c.restore()
-  }
-  function rock(r) {
-    c.rotate(clock * 0.55)
-    c.shadowColor = red
-    c.shadowBlur = 14
-    c.strokeStyle = red
-    c.lineWidth = 1.8
-    const g = c.createLinearGradient(-r, -r, r, r)
-    g.addColorStop(0, '#ff9968')
-    g.addColorStop(0.41, '#542833')
-    g.addColorStop(0.75, '#160f1b')
-    c.fillStyle = g
-    const pts = Array.from({ length: 11 }, (_, i) => {
-      const a = (i * tau) / 11,
-        k = r * (0.8 + 0.2 * Math.cos(i * 37.1))
-      return [k * Math.cos(a), k * Math.sin(a)]
-    })
-    c.beginPath()
-    pts.forEach(([x, y]) => c.lineTo(x, y))
-    c.closePath()
-    c.fill()
-    c.stroke()
-    c.shadowBlur = 0
-    c.strokeStyle = '#ff90777a'
-    c.lineWidth = 1
-    for (let i = 0; i < 11; i += 2) line(...pts[i], -0.24 * r, 0.18 * r)
   }
   function ship(size) {
     c.save()
@@ -305,6 +281,11 @@ export function createGame(sound, onExit) {
       // At contact, projection reaches 1, exactly matching the control plane.
       for (const o of s.objects) {
         const depth = o.t - s.t
+        if (o.type === 'hazard') {
+          drawHazard(c, o, s.t, ax, ay, s)
+          continue
+        }
+        if (o.collected) continue
         if (depth > 4.2 || depth < -0.26) continue
         const z = 1 / (1 + depth * 0.73)
         c.save()
@@ -324,16 +305,13 @@ export function createGame(sound, onExit) {
             c.strokeStyle = aligned ? ice : '#fff'
             arc(5)
           }
-        } else if (o.type === 'rock') rock(ay * 0.26 * z)
-        else {
-          c.rotate(clock * 2)
-          c.fillStyle = ice
-          c.shadowColor = ice
-          c.shadowBlur = 18
-          const r = ay * 0.091 * z
-          c.fillRect(-r / 2, -r / 2, r, r)
-          c.strokeStyle = ice
-          arc(r)
+        } else {
+          const drift = Math.min(1, Math.max(0, depth))
+          c.translate(
+            ay * 0.096 * drift * Math.cos(clock * 2.4),
+            ay * 0.063 * drift * Math.sin(clock * 3),
+          )
+          energyCore(c, Math.max(10, ay * 0.113 * z), clock)
         }
         c.restore()
       }
