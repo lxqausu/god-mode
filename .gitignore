@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.local/
+.env*
+*.log
+.DS_Store
+public/wasm/
+public/three-license.txt

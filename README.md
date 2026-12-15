@@ -1,0 +1,63 @@
+<div align="center">
+
+# GOD MODE · 上帝模式
+
+张开手掌，点燃恒星。握紧拳头，让它坍缩成黑洞。
+
+**[在线体验](https://lxqausu.github.io/god-mode/)**　·　[观看 21 秒演示](https://lxqausu.github.io/god-mode/demo.mp4)　·　[本地运行](#本地运行)
+
+[![GOD MODE 黑洞与金色吸积盘](preview.jpg)](https://lxqausu.github.io/god-mode/)
+
+</div>
+
+打开网页即可探索。戴上耳机，点击右上角的声音按钮，再进入全屏。没有摄像头也能用鼠标、触屏或键盘体验所有场景。
+
+## 用手控制宇宙
+
+点击「开启摄像头」，等右上角出现预览。面朝光源，让手掌和脸完整入镜。首次使用需要下载识别模型和 WebAssembly 运行库。
+
+| 动作 | 画面 | 快捷键 |
+| --- | --- | --- |
+| 张开手掌并移动 | 恒星跟随掌心 | 1 |
+| 双手先靠近，再向两侧拉开 | 粒子向外爆发 | 2 |
+| 单手握拳 | 黑洞与流动的吸积盘 | 3 |
+| 双手像转动方向盘一样旋转 | 螺旋星系跟随转动 | 4 |
+| 单独伸出食指并移动 | 绘制逐渐消散的星轨 | 5 |
+| 双手合十，保持双手可见 | 星体隐去，声音渐弱 | 空格 |
+| 移动头部或靠近镜头 | 改变视差和观察距离 | 移动鼠标或滚轮 |
+
+拖动画面旋转，滚轮或双指缩放，双击重置视角。星轨场景下按住拖动即可绘制。按左右方向键切换，按 `?` 打开操作指南。
+
+**隐私**　摄像头默认关闭。视频帧只在浏览器本地处理，不上传、不保存，也不请求麦克风权限。点击「关闭摄像头」即可释放视频流。仓库里的演示由键鼠输入驱动，配乐单独合成。
+
+## 渲染与交互
+
+- Three.js 与 GLSL 在 GPU 上计算轨道和光照，桌面端使用 120,000 个粒子，触屏设备默认使用 65,000 个。低帧率时自动降低渲染分辨率。
+- 黑洞的光带与粒子共用一对互逆的径向变换，拖动时保持对齐。吸积盘、星系与恒星表面采用程序化噪声生成。画面为艺术化模拟。
+- MediaPipe Hand Landmarker 与 Face Detector 负责手部关键点和头部位置。双手旋转角度按半圈展开，减少检测顺序互换造成的跳动。
+- Web Audio API 合成低频环境音与场景音效。无需后端或 API 密钥。
+
+## 本地运行
+
+使用 Node.js 24 和支持 WebGL 2 的现代浏览器。
+
+```sh
+npm ci
+npm run dev
+```
+
+打开终端给出的 localhost 地址。摄像头需要 HTTPS 或 localhost。若只有背景或界面，请检查浏览器硬件加速设置。
+
+```sh
+npm test          # 手势分类和双手状态切换
+npm run build     # 生成 dist
+npm run preview   # 预览生产构建
+npm run smoke     # 需要本机安装 Chrome，使用模拟摄像头
+```
+
+推送到 `main` 后，[GitHub Actions](.github/workflows/pages.yml) 会运行测试、构建并发布到 GitHub Pages。若自行 fork，请将仓库 Settings → Pages 的发布来源设为 GitHub Actions。
+
+## 第三方资源
+
+[Three.js](https://github.com/mrdoob/three.js) 使用 MIT 许可。MediaPipe 运行库及 [手部模型](https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task) 和 [人脸模型](https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite) 来自 Google，随附 [Apache 2.0](public/Apache-2.0.txt)。标题使用 Noto Serif SC 的字形子集，随附 [SIL OFL 1.1](public/OFL.txt)。
+

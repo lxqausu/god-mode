@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+import { preview } from 'vite'
+
+const local = !process.env.DEMO_URL
+const server = local && (await preview({ preview: { host: '127.0.0.1', port: 5189, strictPort: true } }))
+const browser = await chromium.launch({
+  channel: 'chrome',
+  args: [
+    '--use-fake-device-for-media-stream',
+    '--use-fake-ui-for-media-stream',
+    '--enable-unsafe-swiftshader',
+  ],
+})
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  const errors = []
+  page.on('pageerror', (err) => errors.push(err.message))
+  page.on('console', (msg) => {
+    // MediaPipe's native runtime sends this informational line through stderr.
+    if (msg.text() === 'INFO: Created TensorFlow Lite XNNPACK delegate for CPU.') return
+    if (msg.type() === 'error') errors.push(msg.text())
+  })
+  page.on('response', (r) => {
+    if (r.status() >= 400) errors.push(r.url())
+  })
+  await page.goto(process.env.DEMO_URL || 'http://127.0.0.1:5189/')
+  await page.waitForFunction(() => Number(document.querySelector('#fps').textContent) > 0)
+  assert.equal(await page.locator('h1').innerText(), '黑洞坍缩')
+  assert.equal(await page.locator('video').evaluate((v) => !!v.srcObject), false)
+  for (const [i, title] of ['恒星诞生', '宇宙大爆炸', '黑洞坍缩', '螺旋星系', '星轨绘制'].entries()) {
+    await page.locator('nav button').nth(i).click()
+    assert.equal(await page.locator('h1').innerText(), title)
+  }
+  await page.mouse.move(300, 360)
+  await page.mouse.down()
+  await page.mouse.move(550, 460, { steps: 8 })
+  await page.mouse.up()
+  await page.mouse.wheel(0, 180)
+  await page.keyboard.press('Space')
+  assert.equal(await page.locator('h1').innerText(), '万籁归寂')
+  await page.keyboard.press('Space')
+  await page.keyboard.press('ArrowLeft')
+  assert.equal(await page.locator('h1').innerText(), '螺旋星系')
+  await page.click('#audio')
+  assert.equal(await page.locator('#audio').getAttribute('aria-pressed'), 'true')
+  await page.click('#audio')
+  await page.click('#help')
+  await page.waitForSelector('dialog[open]')
+  await page.keyboard.press('Escape')
+  await page.click('#camera')
+  await page.waitForSelector('#tracker:not([hidden])', { timeout: 90000 })
+  await page.waitForFunction(() => document.querySelector('#tracking').textContent.length > 0)
+  await page.click('#camera')
+  assert.equal(await page.locator('video').evaluate((v) => !!v.srcObject), false)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.click('#next')
+  assert.equal(await page.locator('h1').innerText(), '星轨绘制')
+  assert.deepEqual(errors, [])
+  console.log(
+    'Passed: scenes, input, silence, audio, help, tracking with fake video, camera shutdown, mobile controls.',
+  )
+} finally {
+  await browser.close()
+  if (local) server.httpServer.close()
+}
