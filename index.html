@@ -10,6 +10,34 @@
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
+    <div id="startup" role="status">
+      正在启动粒子宇宙…
+      <noscript>请允许此页面运行 JavaScript，再刷新页面。</noscript>
+    </div>
+    <script id="source-launcher">
+      // Opening the source folder directly bypasses Vite's module transforms.
+      window.addEventListener('load', function () {
+        var status = document.getElementById('startup')
+        if (!status) return
+        var built = new Image()
+        built.onload = function () {
+          location.replace('./dist/index.html')
+        }
+        built.onerror = function () {
+          status.innerHTML =
+            '本地版本尚未构建。<br><a href="https://lxqausu.github.io/god-mode/">打开在线版</a>'
+        }
+        built.src = './dist/mark.svg'
+      })
+    </script>
+    <script>
+      setTimeout(function () {
+        var status = document.getElementById('startup')
+        if (status && !status.querySelector('a'))
+          status.innerHTML =
+            '页面未能启动。<br><a href="">重新加载</a> · <a href="./demo.mp4">观看演示</a>'
+      }, 12000)
+    </script>
     <canvas id="space" aria-label="三维粒子宇宙"></canvas>
     <header>
       <div class="brand"><img src="./mark.svg" alt="" />GOD MODE</div>
@@ -47,6 +75,6 @@
       <p>拖动旋转，滚轮或双指缩放。按 ← → 切换场景，空格进入或退出静默，双击画面重置视角。</p>
       <a href="https://github.com/lxqausu/god-mode" target="_blank" rel="noopener">GitHub ↗</a>
     </dialog>
-    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="./src/main.js"></script>
   </body>
 </html>

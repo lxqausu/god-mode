@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
+import { pathToFileURL } from 'node:url'
 
 const local = !process.env.DEMO_URL
 const server = local && (await preview({ preview: { host: '127.0.0.1', port: 5189, strictPort: true } }))
@@ -24,7 +25,14 @@ try {
   page.on('response', (r) => {
     if (r.status() >= 400) errors.push(r.url())
   })
-  await page.goto(process.env.DEMO_URL || 'http://127.0.0.1:5189/')
+  const url = process.env.DEMO_URL || 'http://127.0.0.1:5189/'
+  // Simulate a blocked asset request. The first HTML response must be enough.
+  await page.route('**/*', (route) =>
+    route.request().resourceType() === 'document' ? route.continue() : route.abort(),
+  )
+  await page.goto(url)
+  await page.waitForSelector('nav button', { timeout: 8000 })
+  await page.unroute('**/*')
   await page.waitForFunction(() => Number(document.querySelector('#fps').textContent) > 0)
   assert.equal(await page.locator('h1').innerText(), '黑洞坍缩')
   assert.equal(await page.locator('video').evaluate((v) => !!v.srcObject), false)
@@ -57,6 +65,34 @@ try {
   await page.click('#next')
   assert.equal(await page.locator('h1').innerText(), '星轨绘制')
   assert.deepEqual(errors, [])
+  await page.close()
+  const compat = await browser.newPage()
+  await compat.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type, ...options) {
+      return type === 'webgl2' ? null : getContext.call(this, type, ...options)
+    }
+  })
+  await compat.goto(url)
+  await compat.waitForFunction(() => Number(document.querySelector('#fps').textContent) > 0)
+  assert.equal(await compat.locator('#count').innerText(), '9,000')
+  await compat.keyboard.press('1')
+  assert.equal(await compat.locator('h1').innerText(), '恒星诞生')
+  await compat.click('#next')
+  assert.equal(await compat.locator('h1').innerText(), '宇宙大爆炸')
+  if (local) {
+    for (const path of ['index.html', 'dist/index.html']) {
+      const file = await browser.newPage()
+      await file.goto(pathToFileURL(path).href)
+      await file.waitForSelector('nav button', { timeout: 5000 })
+      await file.keyboard.press('4')
+      assert.equal(await file.locator('h1').innerText(), '螺旋星系')
+      await file.click('#next')
+      assert.equal(await file.locator('h1').innerText(), '星轨绘制')
+      await file.close()
+    }
+  }
+  console.log('Passed: HTML-only startup, Canvas fallback' + (local ? ', local files' : ''))
   console.log(
     'Passed: scenes, input, silence, audio, help, tracking with fake video, camera shutdown, mobile controls.',
   )

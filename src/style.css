@@ -12,6 +12,16 @@
 * {
   box-sizing: border-box;
 }
+#startup {
+  position: fixed;
+  z-index: 3;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  color: var(--gold);
+  line-height: 2;
+}
 body {
   margin: 0;
   background: #040508;

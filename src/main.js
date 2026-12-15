@@ -1,5 +1,6 @@
 import { icon } from './icons.js'
 import { universe } from './space.js'
+import { canvasUniverse } from './canvas.js'
 import { sound } from './sound.js'
 import { track } from './track.js'
 
@@ -12,7 +13,7 @@ const scenes = [
   ['trail', '星轨', '星轨绘制', 'STAR TRAILS', '伸出食指'],
   ['rest', '静默', '万籁归寂', 'SILENCE', '双手合十'],
 ]
-const canvas = $('canvas')
+let canvas = $('canvas')
 let noticeId
 function message(text, duration = 3400) {
   clearTimeout(noticeId)
@@ -52,8 +53,12 @@ let space
 try {
   space = universe(canvas)
 } catch (error) {
-  message('无法启动 WebGL 2，请启用浏览器硬件加速后刷新页面。', 1e8)
-  throw error
+  console.warn('WebGL 2 unavailable, using Canvas 2D', error)
+  const replacement = canvas.cloneNode(false)
+  canvas.replaceWith(replacement)
+  canvas = replacement
+  space = canvasUniverse(canvas)
+  message('已启用兼容模式。开启浏览器硬件加速可体验完整的三维效果。', 5000)
 }
 const { pose } = space
 $('#count').textContent = space.count.toLocaleString('en-US')
@@ -81,7 +86,7 @@ function change(i) {
   reset()
   $('h1').textContent = scenes[i][2]
   $('.subtitle span').textContent = scenes[i][3]
-  $('#heading').animate(
+  $('#heading').animate?.(
     [
       { opacity: 0, transform: 'translateY(8px)' },
       { opacity: 1, transform: 'none' },
@@ -167,18 +172,27 @@ canvas.onpointermove = (e) => {
   pointers.set(e.pointerId, e)
 }
 let session
+const localFile = location.protocol === 'file:'
+const cameraLabel = localFile ? '在线手势版' : '开启摄像头'
+$('#camera span').textContent = cameraLabel
+$('#camera').title = cameraLabel
 function stop() {
   session?.abort()
   session = null
   active = false
-  $('#camera span').textContent = '开启摄像头'
-  $('#camera').title = '开启摄像头'
+  $('#camera span').textContent = cameraLabel
+  $('#camera').title = cameraLabel
   $('#camera').setAttribute('aria-pressed', false)
   $('#tracker').hidden = true
   Object.assign(pose, { x: 0, y: 0, depth: 1, panX: 0, panY: 0 })
   tips()
 }
 $('#camera').onclick = async () => {
+  if (localFile) {
+    window.open('https://lxqausu.github.io/god-mode/', '_blank', 'noopener')
+    message('请在打开的在线版中启用摄像头')
+    return
+  }
   if (session) return stop()
   session = new AbortController()
   const { signal } = session
@@ -249,3 +263,4 @@ function render(now) {
   requestAnimationFrame(render)
 }
 requestAnimationFrame(render)
+$('#startup').remove()

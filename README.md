@@ -46,7 +46,9 @@ npm ci
 npm run dev
 ```
 
-打开终端给出的 localhost 地址。摄像头需要 HTTPS 或 localhost。若只有背景或界面，请检查浏览器硬件加速设置。
+打开终端给出的 localhost 地址。摄像头需要 HTTPS 或 localhost。浏览器无法启动 WebGL 2 时，页面会自动改用 Canvas 2D 兼容模式。
+
+运行 `npm run build` 后也可以直接双击 `dist/index.html`，离线使用键鼠和触控。启动脚本、样式、字体与图标都内嵌在 HTML 中。点击「在线手势版」会打开支持摄像头的 HTTPS 页面。
 
 ```sh
 npm test          # 手势分类和双手状态切换
